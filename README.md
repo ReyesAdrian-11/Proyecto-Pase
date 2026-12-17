@@ -108,16 +108,15 @@ Abre [http://localhost:3000](http://localhost:3000). Para comprobar persistencia
 
 ## Vercel
 
-`vercel.json` define `npm run build`, sirve `dist` y deja las funciones de `api/` disponibles como funciones Node. En Vercel configura:
+`vercel.json` define `npm run build`, sirve `dist` y deja las funciones de `api/` disponibles como funciones Node. El proyecto está vinculado a la copia personal `ReyesAdrian-11/Proyecto-Pase`, usa la rama `examen`, Node.js 24.x y exige el check de GitHub Actions `CI / verify` antes de promover a producción.
 
-1. Importa la copia personal del repositorio.
-2. Define la rama de producción como `examen`.
-3. Selecciona Node.js 24.x.
-4. Añade `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en las variables de entorno de Production y Preview, usando el mismo proyecto Supabase de demostración.
-5. En **Project Settings → Deployment Checks**, exige el check de GitHub Actions `CI / verify` antes de promover producción. Vercel puede crear la compilación de producción antes del check, pero no debe asociarla al dominio de producción hasta que pasen los checks.
-6. Después de un push aprobado a `examen`, abre la URL que Vercel muestra y verifica un registro real en Supabase.
+Las variables `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` están configuradas en Vercel para Production y Preview. El proyecto Supabase `proyecto-pase`, en `us-east-1`, tiene aplicadas las migraciones de `supabase/migrations/` en orden cronológico.
 
-La URL de producción se añadirá aquí solo después de publicarla y probarla. La configuración del repositorio y los checks requiere completar la conexión desde las cuentas del estudiante; no se atribuyen resultados de GitHub Actions ni URL que aún no se hayan observado.
+URL de producción: [https://proyecto-pase.vercel.app](https://proyecto-pase.vercel.app).
+
+Verificación en producción: la página y `/api/workspace` respondieron HTTP 200; se creó un evento y una entrada de prueba, el primer ingreso fue aceptado y el segundo fue rechazado. Los datos sintéticos se eliminaron después de la prueba. El workflow `CI / verify` también pasó en GitHub para el commit `751f99a`.
+
+Supabase reporta advertencias por las dos RPC `SECURITY DEFINER` ejecutables por `anon`. Están expuestas para permitir la demo sin inicio de sesión y aplican el aislamiento por espacio; el sistema no sustituye autenticación de usuarios. Usa únicamente alias y datos ficticios.
 
 ## Variables
 
