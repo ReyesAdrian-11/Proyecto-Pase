@@ -1,4 +1,5 @@
 import { loadWorkspace, saveWorkspace, checkInTicket } from './store.js'
+import { ticketsToCsv } from './csv.js'
 
 const get = id => document.getElementById(id)
 const paths = {
@@ -6,6 +7,7 @@ const paths = {
   calendar: 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M7 2v4m10-4v4M3 10h18M7 14h2m3 0h2m-7 3h2',
   qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 2v2h3m4 0h-.1M21 14h-.1',
   plus: 'M5 12h14M12 5v14',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM15 15l6 6',
   edit: 'M14 5l5 5M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20z',
   scan: 'M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M2 12h20M8 7v2m4-2v2m4-2v2m-8 6v2m4-2v2m4-2v2',
@@ -182,6 +184,7 @@ function render() {
   meter.setAttribute('aria-valuenow', String(tickets.length))
   meter.firstElementChild.style.width = (100 * tickets.length / info.capacity) + '%'
   get('issue').disabled = tickets.length >= info.capacity
+  get('export').disabled = tickets.length === 0
   const stats = get('stats')
   stats.replaceChildren()
   for (const [key, name, count] of [
@@ -303,6 +306,17 @@ function eventForm(edit) {
 }
 get('create').onclick = () => eventForm(false)
 get('edit').onclick = () => eventForm(true)
+get('export').onclick = () => {
+  const content = ticketsToCsv(ticketsOf(current), event().name)
+  const url = URL.createObjectURL(new Blob([content], {type:'text/csv;charset=utf-8'}))
+  const link = el('a')
+  link.href = url
+  link.download = 'pase-entradas-' + event().id + '.csv'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}
 get('issue').onclick = () => form('Emitir entrada', 'Emitir entrada', [
   el('p', 'context', event().name), field('Alias del participante', 'name', 'text')
 ], async values => {
