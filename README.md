@@ -2,7 +2,7 @@
 
 Aplicación educativa para crear eventos, emitir entradas con código QR y registrar ingresos. La regla de un solo uso se aplica en PostgreSQL: dos intentos concurrentes para la misma entrada producen un único ingreso exitoso.
 
-Este trabajo parte del proyecto del docente [`israelgo93/is505-qr`](https://github.com/israelgo93/is505-qr), rama `examen`. Conserva la licencia MIT, los créditos del proyecto original y los avisos de terceros. La copia de trabajo está preparada para publicarse como [`ReyesAdrian-11/is505-qr`](https://github.com/ReyesAdrian-11/is505-qr); no se realizan cambios en el repositorio del docente.
+Este trabajo parte del proyecto del docente [`israelgo93/is505-qr`](https://github.com/israelgo93/is505-qr), rama `examen`. Conserva la licencia MIT, los créditos del proyecto original y los avisos de terceros. Esta copia personal está en [`ReyesAdrian-11/Proyecto-Pase`](https://github.com/ReyesAdrian-11/Proyecto-Pase); no se realizan cambios en el repositorio del docente.
 
 ## Funciones
 
