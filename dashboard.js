@@ -1,4 +1,4 @@
-import { loadWorkspace, saveWorkspace } from './store.js'
+import { loadWorkspace, saveWorkspace, checkInTicket } from './store.js'
 
 const get = id => document.getElementById(id)
 const paths = {
@@ -60,7 +60,7 @@ function sample() {
     'Equipo Ónix', 'Equipo Nube', 'Equipo Sol', 'Equipo Río', 'Equipo Arena', 'Equipo Azul']
   const tickets = names.map((name, i) => ({
     name, id: 't' + i, eventId: i < 8 ? 'e1' : 'e2', code: 'PASE-2026' + (1041 + i),
-    checkedIn: [0, 3, 4, 8].includes(i)
+    checkedIn: false
   }))
   return {events, tickets}
 }
@@ -77,6 +77,69 @@ let saving = false
 const event = () => data.events.find(entry => entry.id === current)
 const ticketsOf = id => data.tickets.filter(item => item.eventId === id)
 const dialog = get('dialog')
+let scannerStream = null
+let scannerFrame = 0
+let scannerVideo = null
+let scanning = false
+
+function stopScanner() {
+  scanning = false
+  if (scannerFrame) cancelAnimationFrame(scannerFrame)
+  scannerFrame = 0
+  scannerStream?.getTracks().forEach(track => track.stop())
+  scannerStream = null
+  scannerVideo?.remove()
+  scannerVideo = null
+}
+dialog.addEventListener('close', stopScanner)
+
+async function startQrScanner(input, viewport, hint) {
+  stopScanner()
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+    hint.textContent = 'Este navegador no ofrece lectura QR por cámara. Puedes escribir el código manualmente.'
+    return
+  }
+  let detector
+  try {
+    const formats = await window.BarcodeDetector.getSupportedFormats()
+    if (!formats.includes('qr_code')) throw new Error('QR no disponible')
+    detector = new window.BarcodeDetector({formats:['qr_code']})
+    scannerStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+    scannerVideo = el('video','qrCamera')
+    scannerVideo.autoplay = true
+    scannerVideo.playsInline = true
+    scannerVideo.muted = true
+    scannerVideo.srcObject = scannerStream
+    viewport.replaceChildren(scannerVideo)
+    hint.textContent = 'Apunta la cámara al código QR. La cámara se detendrá al detectarlo.'
+    await scannerVideo.play()
+    scanning = true
+  } catch {
+    stopScanner()
+    hint.textContent = 'No se pudo abrir la cámara o leer QR en este navegador. Escribe el código manualmente.'
+    return
+  }
+  const detect = async () => {
+    if (!scanning || !dialog.open) return stopScanner()
+    try {
+      const found = await detector.detect(scannerVideo)
+      const value = found.find(item => item.rawValue)?.rawValue
+      if (value) {
+        input.value = value.trim()
+        input.focus()
+        hint.textContent = 'Código detectado. Confirma el ingreso para validarlo en el servidor.'
+        stopScanner()
+        return
+      }
+    } catch {
+      stopScanner()
+      hint.textContent = 'No se pudo leer el QR. Puedes escribir el código manualmente.'
+      return
+    }
+    if (scanning) scannerFrame = requestAnimationFrame(detect)
+  }
+  detect()
+}
 get('close').onclick = () => { if (!saving) dialog.close() }
 dialog.oncancel = e => { if (saving) e.preventDefault() }
 
@@ -257,8 +320,10 @@ get('issue').onclick = () => form('Emitir entrada', 'Emitir entrada', [
 })
 function showTicket(ticket) {
   const card = el('div', 'pass')
-  card.append(el('h4', '', event().name), el('p', '', dateLabel(event().date)),
-    el('strong', '', ticket.name), el('code', '', ticket.code))
+  const brand = el('div', 'passBrand')
+  brand.append(el('strong', '', 'Pase'), el('span', '', 'ENTRADA DIGITAL'))
+  card.append(brand, el('h4', '', event().name), el('p', '', dateLabel(event().date)),
+    el('strong', 'passName', ticket.name), el('code', '', ticket.code))
   const canvas = el('canvas')
   canvas.setAttribute('aria-label', 'Código QR de la entrada ' + ticket.code)
   const q = new window.QRCode(-1, window.QRErrorCorrectLevel.M)
@@ -276,28 +341,39 @@ function showTicket(ticket) {
       if (q.isDark(row, col)) ctx.fillRect((col + 4)*10, (row + 4)*10, 10, 10)
     }
   }
-  card.append(canvas, el('small', '', ticket.checkedIn ? 'Ingreso registrado' : 'Pendiente de ingreso'))
+  const qrFrame = el('div', 'qrFrame')
+  qrFrame.append(canvas)
+  card.append(qrFrame,
+    el('span', 'passState ' + (ticket.checkedIn ? 'used' : 'ready'), ticket.checkedIn ? 'Ingreso registrado' : 'Lista para ingresar'),
+    el('small', 'passHint', ticket.checkedIn ? 'Este código ya fue validado.' : 'Presenta este código en el control de acceso.'))
   const controls = el('div','actions')
   controls.append(action('Imprimir', 'outline', () => window.print()))
   if (!ticket.checkedIn) controls.append(action('Validar código', '', () => validate(ticket.code), 'scan'))
   popup('Entrada individual', card, controls)
 }
 function validate(initial = '') {
+  const scannerViewport = el('div','scannerViewport')
+  const scannerHint = el('p','scannerHint','La lectura por cámara requiere permiso del navegador y una conexión segura (HTTPS o localhost).')
+  const scannerButton = action('Leer QR con cámara', 'outline', null, 'scan')
+  scannerButton.onclick = () => startQrScanner(get('dialogBody').querySelector('input[name="code"]'), scannerViewport, scannerHint)
   form('Control de acceso', 'Confirmar ingreso', [
-    el('p', 'context', event().name), field('Código de entrada', 'code', 'text', initial)
+    el('p', 'context', event().name), scannerButton, scannerViewport, scannerHint,
+    field('Código de entrada', 'code', 'text', initial)
   ], async values => {
-    const draft = structuredClone(data)
-    const t = draft.tickets.find(item => item.code.toUpperCase() === values.code.toUpperCase())
-    if (!t || t.eventId !== current) {
-      get('error').textContent = 'El código no corresponde a este evento.'
-      return
+    try {
+      await checkInTicket(current, values.code)
+    } catch (error) {
+      if (error.status === 404 || error.status === 409) {
+        data = await loadWorkspace()
+        render()
+        get('error').textContent = error.message
+        return
+      }
+      throw error
     }
-    if (t.checkedIn) {
-      get('error').textContent = 'Esta entrada ya se utilizó. Se rechazó el segundo ingreso.'
-      return
-    }
-    t.checkedIn = true
-    await commit(draft)
+    data = await loadWorkspace()
+    render()
+    const t = ticketsOf(current).find(item => item.code.toUpperCase() === values.code.toUpperCase())
     popup('Ingreso registrado', el('h4','',t.name), el('p', 'context', event().name + ' · ' + t.code),
       action('Validar otra entrada', '', () => validate(), 'scan'))
   })

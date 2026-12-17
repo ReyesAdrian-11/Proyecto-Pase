@@ -49,3 +49,26 @@ export async function workspace(id, change) {
   if(!Number.isSafeInteger(result?.revision))throw new Error('Respuesta de Supabase no válida.')
   return result
 }
+
+export async function checkIn(id, eventId, code) {
+  if(!/^[a-f0-9]{64}$/.test(id)) throw invalid('Sesión inválida.')
+  if(typeof eventId!=='string'||!eventId.trim()||eventId.length>128||
+     typeof code!=='string'||!code.trim()||code.length>128) throw invalid('Revisa el código de entrada.')
+  const root=process.env.SUPABASE_URL?.replace(/\/+$/,'')
+  const key=process.env.SUPABASE_PUBLISHABLE_KEY
+  if(!root||!key)throw new Error('Falta configurar Supabase.')
+  const res=await fetch(root+'/rest/v1/rpc/is505_pase_check_in',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',apikey:key,'x-workspace':id},
+    signal:AbortSignal.timeout(12000),
+    body:JSON.stringify({p_event_id:eventId,p_ticket_code:code.trim().toUpperCase()})
+  })
+  const result=await res.json()
+  if(!res.ok){
+    if(/^2[23]/.test(result?.code))throw invalid('Revisa el código y el evento.')
+    throw new Error('Error de conexión a PostgreSQL.')
+  }
+  if(!['checked_in','already_used','not_found'].includes(result?.status)||!Number.isSafeInteger(result?.revision))
+    throw new Error('Respuesta de Supabase no válida.')
+  return result
+}

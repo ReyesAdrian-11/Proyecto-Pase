@@ -4,9 +4,14 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "test": "node --test",
     "build": "node build.mjs",
+    "check": "node scripts/check-syntax.mjs",
+    "test:db": "node scripts/db-check.mjs",
     "start": "node --env-file-if-exists=.env.local server/local.mjs"
   },
   "dependencies": {}

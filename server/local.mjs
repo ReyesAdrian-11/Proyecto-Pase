@@ -2,10 +2,12 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import handler from '../api/workspace.js'
+import checkinHandler from '../api/checkin.js'
 const types={'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.html':'text/html','.png':'image/png'}
 const server=createServer(async(req,res)=>{
   const path = new URL(req.url,'http://localhost').pathname
   if(path==='/api/workspace') return handler(req,res)
+  if(path==='/api/checkin') return checkinHandler(req,res)
   const file=path==='/'?'/index.html':path
   if(!/^\/[a-z0-9_\-/\.]+$/i.test(file)||file.includes('..')){res.writeHead(400);res.end();return}
   try{

@@ -23,3 +23,19 @@ export function saveWorkspace(data) {
   pending = write.catch(() => {})
   return write
 }
+
+export function checkInTicket(eventId, code) {
+  const write = pending.then(async () => {
+    const response = await fetch('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({eventId, code})
+    })
+    const payload = await response.json()
+    if (!response.ok) throw Object.assign(new Error(payload.error || 'No se pudo registrar el ingreso.'), {status: response.status})
+    revision = payload.revision
+    return payload
+  })
+  pending = write.catch(() => {})
+  return write
+}

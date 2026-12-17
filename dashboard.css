@@ -118,11 +118,27 @@ label input {margin-top:6px;font-weight:400}
 form button,dialog .actions button {width:100%}
 dialog .actions button {padding-inline:5px}
 #error:not(:empty) {padding:12px;border-radius:8px;font-size:.9rem;margin-top:14px;background:#fff1eb;color:#942d1a}
-.pass {display:grid;justify-items:center;text-align:center;border:1px dashed #bbbde3;border-radius:14px;margin-bottom:16px;padding:18px 12px}
+.pass {display:grid;justify-items:center;text-align:center;border:1px solid #dfe3f2;border-radius:18px;margin-bottom:16px;padding:20px 16px;background:radial-gradient(ellipse at 50% 0,#f1efff 0,white 58%);box-shadow:0 8px 24px #28255c0d}
+.passBrand {display:flex;align-items:center;justify-content:space-between;width:min(100%,320px);margin-bottom:18px;color:#5950c5}
+.passBrand strong {font-size:1.12rem;letter-spacing:-.04em}
+.passBrand span {font-size:.66rem;font-weight:750;letter-spacing:.12em;color:#7c849b}
 .pass p {font-size:.9rem;color:var(--muted);margin-bottom:14px}
-.pass strong {font-size:1.09rem}
+.pass h4 {margin-bottom:4px}
+.pass .passName {font-size:1.09rem;margin-top:10px}
 .pass code {font-size:1.1rem;color:var(--primary);margin:5px 0;user-select:all}
-canvas {max-width:100%;width:220px;image-rendering:pixelated}
+.qrFrame {display:grid;place-items:center;background:#fff;border:1px solid #e5e7f1;border-radius:15px;padding:12px;box-shadow:0 4px 14px #171d3b0c}
+canvas {display:block;max-width:100%;width:220px;image-rendering:pixelated}
+.passState {display:inline-flex;align-items:center;gap:8px;margin:14px 0 4px;padding:7px 12px;border-radius:30px;font-size:.8rem;font-weight:700;background:#e5f7ef;color:#09634b}
+.passState::before {content:"";width:7px;height:7px;border-radius:50%;background:#17ab7d}
+.passState.used {background:#eef0f5;color:#566078}
+.passState.used::before {background:#858da1}
+.pass .passHint {text-align:center;font-size:.78rem}
+.scannerViewport:empty {display:none}
+.scannerViewport:not(:empty) {margin:12px 0 5px;overflow:hidden;border-radius:12px;background:#171d3b;aspect-ratio:4/3}
+.qrCamera {display:block;width:100%;height:100%;object-fit:cover}
+.scannerHint {font-size:.79rem;color:var(--muted);margin:8px 0 14px}
+button.outline + .scannerViewport {margin-top:10px}
+form > button.outline {width:100%;margin-bottom:10px}
 @media(max-width:1100px) {
   .grid {gap:15px}
   .roster,.hero {padding:21px}
